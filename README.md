@@ -58,6 +58,9 @@ Same weights as the original tool:
   (bounded enumeration with alternates listed).
 - **Inspection**: `--dump-ldap DN [ATTR]` prints an attribute as hex, handy for
   checking the SD or key credentials after execution.
+- **Non-AD directories**: a bind that has no `sAMAccountName`/`objectSid`
+  (OpenLDAP, public test directories) still works for `--dump-ldap`; execution
+  is refused because no SID can be granted rights.
 
 ## Usage
 
@@ -128,6 +131,10 @@ restore, NTLM and password rebinds, ShadowCredentials, ForceChangePassword
 over TLS, the precise Kerberos error without a KDC, and rebinding between
 steps. Unit tests cover graph parsing, cost model, path algorithms, ACE
 encoding and unicodePwd/KeyCredential shapes.
+
+Live external check performed against `ldap.forumsys.com` (public OpenLDAP):
+bound as `cn=read-only-admin,dc=example,dc=com`, read
+`uid=tesla,dc=example,dc=com cn` and decoded `Nikola Tesla`.
 
 ## Mobile shell
 

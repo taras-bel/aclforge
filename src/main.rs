@@ -210,9 +210,21 @@ fn connect_with(args: &Args, user: &str, pass: &str, extended: bool) -> Result<C
         ber::filter_eq("sAMAccountName", sam),
         &["distinguishedName", "objectSid"],
     )?;
-    let me = entries.first().context("cannot find the bound user in LDAP")?;
-    let me_dn = me.dn.clone();
-    let me_sid = me.first_bytes("objectSid").cloned().unwrap_or_default();
+    let (me_dn, me_sid) = match entries.first() {
+        Some(me) => {
+            let sid = me.first_bytes("objectSid").cloned().unwrap_or_default();
+            (me.dn.clone(), sid)
+        }
+        None => {
+            // Non-AD directories (public LDAP, OpenLDAP) have no sAMAccountName
+            // or objectSid. Binding works; only AD-specific operations need them.
+            eprintln!(
+                "[!] bound user not found under {} (non-AD directory?); self SID unavailable",
+                base_dn
+            );
+            (String::new(), Vec::new())
+        }
+    };
     eprintln!("[+] self: {} ({})", me_dn, sid::sid_to_string(&me_sid));
     Ok(Conn { client, me_dn, me_sid, tls })
 }
@@ -481,6 +493,9 @@ fn main() -> Result<()> {
 
     if args.execute && !args.dry_run {
         let mut conn = connect(&args)?;
+        if conn.me_sid.is_empty() {
+            bail!("cannot resolve the bound user's SID; execution requires an Active Directory target");
+        }
         let mut current_user = args.username.clone().unwrap_or_default();
         let source_sam = args.source_user.clone().unwrap_or_else(|| {
             g.node(&start)
