@@ -19,6 +19,16 @@ jobs:
       - name: Build release binary
         run: cargo build --release
 
+  check-ios-engine:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Engine check (iOS)
+        run: cargo check --target aarch64-apple-ios
+
   check-mobile:
     runs-on: windows-latest
     steps:
